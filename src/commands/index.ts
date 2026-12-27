@@ -1,6 +1,6 @@
-import type { App } from '@slack/bolt';
-import { registerCoinWatchCommand } from './coinWatch.js';
+import type { App } from "@slack/bolt";
+import { registerCoinInfoCommand } from "./coinInfo.js";
 
-export function registerCommands(app: App): void {
-  registerCoinWatchCommand(app);
+export function registerCommands(app: App, config): void {
+  registerCoinInfoCommand(app, config.voyageChannelId);
 }

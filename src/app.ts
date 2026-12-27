@@ -1,10 +1,10 @@
-import { App, type AppOptions } from '@slack/bolt';
-import { registerCommands } from './commands/index.js';
-import { type AppConfig, toBoltLogLevel } from './config.js';
+import { App, type AppOptions } from "@slack/bolt";
+import { registerCommands } from "./commands/index.js";
+import { type AppConfig, toBoltLogLevel } from "./config.js";
 
 export function createApp(
   config: AppConfig,
-  options?: Pick<AppOptions, 'tokenVerificationEnabled'>,
+  options?: Pick<AppOptions, "tokenVerificationEnabled">,
 ): App {
   const baseOptions = {
     token: config.botToken,
@@ -25,7 +25,7 @@ export function createApp(
         signingSecret: config.signingSecret,
       });
 
-  registerCommands(app);
+  registerCommands(app, config);
 
   return app;
 }

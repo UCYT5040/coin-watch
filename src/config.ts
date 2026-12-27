@@ -1,11 +1,12 @@
-import { LogLevel } from '@slack/bolt';
+import { LogLevel } from "@slack/bolt";
 
-export type LogLevelName = 'debug' | 'info' | 'warn' | 'error';
+export type LogLevelName = "debug" | "info" | "warn" | "error";
 
 interface BaseAppConfig {
   botToken: string;
   port: number;
   logLevel: LogLevelName;
+  voyageChannelId: string;
 }
 
 export interface SocketModeConfig extends BaseAppConfig {
@@ -20,7 +21,12 @@ export interface HttpModeConfig extends BaseAppConfig {
 
 export type AppConfig = SocketModeConfig | HttpModeConfig;
 
-const VALID_LOG_LEVELS = new Set<LogLevelName>(['debug', 'info', 'warn', 'error']);
+const VALID_LOG_LEVELS = new Set<LogLevelName>([
+  "debug",
+  "info",
+  "warn",
+  "error",
+]);
 
 const BOLT_LOG_LEVELS: Record<LogLevelName, LogLevel> = {
   debug: LogLevel.DEBUG,
@@ -47,16 +53,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const rawSocketMode = readTrimmed(env.SLACK_SOCKET_MODE);
   const rawPort = readTrimmed(env.PORT);
   const rawLogLevel = readTrimmed(env.LOG_LEVEL);
+  const voyageChannelId = readTrimmed(env.VOYAGE_CHANNEL_ID);
 
   let socketMode: boolean | undefined;
   if (rawSocketMode !== undefined) {
     const normalized = rawSocketMode.toLowerCase();
-    if (normalized === 'true') {
+    if (normalized === "true") {
       socketMode = true;
-    } else if (normalized === 'false') {
+    } else if (normalized === "false") {
       socketMode = false;
     } else {
-      errors.push(`SLACK_SOCKET_MODE must be "true" or "false" (received "${rawSocketMode}")`);
+      errors.push(
+        `SLACK_SOCKET_MODE must be "true" or "false" (received "${rawSocketMode}")`,
+      );
     }
   } else if (appToken !== undefined) {
     socketMode = true;
@@ -67,41 +76,55 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
 
   if (!botToken) {
-    errors.push('SLACK_BOT_TOKEN is required');
+    errors.push("SLACK_BOT_TOKEN is required");
   }
 
   if (socketMode === true && !appToken) {
-    errors.push('SLACK_APP_TOKEN is required when Socket Mode is enabled');
+    errors.push("SLACK_APP_TOKEN is required when Socket Mode is enabled");
   } else if (socketMode === false && !signingSecret) {
-    errors.push('SLACK_SIGNING_SECRET is required when Socket Mode is disabled (HTTP Mode)');
+    errors.push(
+      "SLACK_SIGNING_SECRET is required when Socket Mode is disabled (HTTP Mode)",
+    );
   }
 
   let port = 3000;
   if (rawPort !== undefined) {
     if (!/^\d+$/.test(rawPort)) {
-      errors.push(`PORT must be an integer between 1 and 65535 (received "${rawPort}")`);
+      errors.push(
+        `PORT must be an integer between 1 and 65535 (received "${rawPort}")`,
+      );
     } else {
       const parsedPort = Number(rawPort);
       if (parsedPort < 1 || parsedPort > 65535) {
-        errors.push(`PORT must be an integer between 1 and 65535 (received "${rawPort}")`);
+        errors.push(
+          `PORT must be an integer between 1 and 65535 (received "${rawPort}")`,
+        );
       } else {
         port = parsedPort;
       }
     }
   }
 
-  let logLevel: LogLevelName = 'info';
+  let logLevel: LogLevelName = "info";
   if (rawLogLevel !== undefined) {
     const normalized = rawLogLevel.toLowerCase() as LogLevelName;
     if (!VALID_LOG_LEVELS.has(normalized)) {
-      errors.push(`LOG_LEVEL must be one of debug, info, warn, error (received "${rawLogLevel}")`);
+      errors.push(
+        `LOG_LEVEL must be one of debug, info, warn, error (received "${rawLogLevel}")`,
+      );
     } else {
       logLevel = normalized;
     }
   }
 
+  if (!voyageChannelId) {
+    errors.push("VOYAGE_CHANNEL_ID is required");
+  }
+
   if (errors.length > 0) {
-    throw new Error(`Invalid environment configuration:\n- ${errors.join('\n- ')}`);
+    throw new Error(
+      `Invalid environment configuration:\n- ${errors.join("\n- ")}`,
+    );
   }
 
   if (socketMode) {
@@ -111,6 +134,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       appToken: appToken!,
       port,
       logLevel,
+      voyageChannelId: voyageChannelId!,
     };
   }
 
@@ -120,5 +144,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     signingSecret: signingSecret!,
     port,
     logLevel,
+    voyageChannelId: voyageChannelId!,
   };
 }
