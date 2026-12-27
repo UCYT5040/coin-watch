@@ -29,8 +29,28 @@ function isNotInChannelError(error: unknown): boolean {
 export async function handleCoinInfoCommand(
   { command, ack, respond, client }: CoinInfoCommandArgs,
   channelId: string,
+  recommendedChannelId?: string,
 ): Promise<void> {
   await ack();
+
+  if (command.channel_id === channelId) {
+    const ephemeralHint = recommendedChannelId
+      ? `Run it in <#${recommendedChannelId}> instead.`
+      : `Run it in any other channel.`;
+    const channelHint = recommendedChannelId
+      ? `Do it in <#${recommendedChannelId}>.`
+      : `Do it somewhere else.`;
+
+    await respond({
+      response_type: "ephemeral",
+      text: `You can't run \`${COIN_INFO_COMMAND}\` in this channel. ${ephemeralHint}`,
+    });
+    await respond({
+      response_type: "in_channel",
+      text: `:no-no: <@${command.user_id}> tried to run \`${COIN_INFO_COMMAND}\` in this channel. That's shameful! ${channelHint}`,
+    });
+    return;
+  }
 
   let hist;
 
@@ -97,6 +117,7 @@ export async function handleCoinInfoCommand(
       } else if (p > 0.2) {
         return `:thinking_face: A coin might drop soon.`;
       }
+      return `:shrug-1: It could.`;
     } else {
       return `:no-no: No coin dropping soon :sob:`;
     }
@@ -130,8 +151,12 @@ ${probabilitiesText}`,
   });
 }
 
-export function registerCoinInfoCommand(app: App, channelId: string): void {
+export function registerCoinInfoCommand(
+  app: App,
+  channelId: string,
+  recommendedChannelId?: string,
+): void {
   app.command(COIN_INFO_COMMAND, async (args) => {
-    handleCoinInfoCommand(args, channelId);
+    handleCoinInfoCommand(args, channelId, recommendedChannelId);
   });
 }

@@ -7,6 +7,7 @@ interface BaseAppConfig {
   port: number;
   logLevel: LogLevelName;
   voyageChannelId: string;
+  recommendedChannelId?: string;
 }
 
 export interface SocketModeConfig extends BaseAppConfig {
@@ -54,6 +55,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const rawPort = readTrimmed(env.PORT);
   const rawLogLevel = readTrimmed(env.LOG_LEVEL);
   const voyageChannelId = readTrimmed(env.VOYAGE_CHANNEL_ID);
+  const recommendedChannelId = readTrimmed(env.RECOMMENDED_CHANNEL_ID);
 
   let socketMode: boolean | undefined;
   if (rawSocketMode !== undefined) {
@@ -135,6 +137,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       port,
       logLevel,
       voyageChannelId: voyageChannelId!,
+      ...(recommendedChannelId !== undefined ? { recommendedChannelId } : {}),
     };
   }
 
@@ -145,5 +148,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port,
     logLevel,
     voyageChannelId: voyageChannelId!,
+    ...(recommendedChannelId !== undefined ? { recommendedChannelId } : {}),
   };
 }
