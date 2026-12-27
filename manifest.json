@@ -1,6 +1,8 @@
 {
     "display_information": {
-        "name": "Coin Watch"
+        "name": "Coin Watch",
+        "description": "Calculates coin drop probabilities.",
+        "background_color": "#231339"
     },
     "features": {
         "app_home": {
@@ -23,10 +25,11 @@
     "oauth_config": {
         "scopes": {
             "bot": [
-                "commands",
+                "channels:join",
                 "channels:history",
                 "chat:write",
                 "chat:write.public",
+                "commands",
                 "users:read"
             ]
         },
