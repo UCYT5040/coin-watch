@@ -109,17 +109,11 @@ export async function handleCoinInfoCommand(
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `:coin: *Will a coin drop soon?*
+          text: `:coin: *Will a coin drop soon?* ${answer}
 
-${answer}
+I counted *${drops.count}* eligible message in <#${channelId}>. ${minMessage} ${maxMessage}
 
-I counted *${drops.count}* eligible message in <#${channelId}>.
-
-${minMessage}
-
-${probabilitiesText}
-
-${maxMessage}`,
+${probabilitiesText}`,
         },
       },
       {
