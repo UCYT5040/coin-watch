@@ -17,6 +17,7 @@ export class SlackHistoryCache {
   // Keyed by ts (as a string)
   private cache: Map<string, CachedEntry> = new Map();
   private _latestTs: string | null = null; // This only applies for parent messages
+  private _hasBackfilled = false;
 
   // Run this whenever a coin is dropped, since any messages prior to that are not relevant
   public clear() {
@@ -93,8 +94,12 @@ export class SlackHistoryCache {
     );
   }
 
+  public markBackfilled() {
+    this._hasBackfilled = true;
+  }
+
   public get latestTs(): string | null {
-    return this._latestTs;
+    return this._hasBackfilled ? this._latestTs : null;
   }
 }
 

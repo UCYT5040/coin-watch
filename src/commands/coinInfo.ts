@@ -95,6 +95,7 @@ export async function handleCoinInfoCommand(
   }
 
   await slackHistoryCache.addHistoryEntries(hist.entries);
+  slackHistoryCache.markBackfilled();
 
   const drops = await calculateDrops(slackHistoryCache);
 
