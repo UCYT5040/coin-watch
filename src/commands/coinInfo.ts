@@ -38,17 +38,10 @@ export async function handleCoinInfoCommand(
     const ephemeralHint = recommendedChannelId
       ? `Run it in <#${recommendedChannelId}> instead.`
       : `Run it in any other channel.`;
-    const channelHint = recommendedChannelId
-      ? `Do it in <#${recommendedChannelId}>.`
-      : `Do it somewhere else.`;
 
     await respond({
       response_type: "ephemeral",
       text: `You can't run \`${COIN_INFO_COMMAND}\` in this channel. ${ephemeralHint}`,
-    });
-    await respond({
-      response_type: "in_channel",
-      text: `:no-no: <@${command.user_id}> tried to run \`${COIN_INFO_COMMAND}\` in this channel. That's shameful! ${channelHint}`,
     });
     return;
   }
