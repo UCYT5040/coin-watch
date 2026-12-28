@@ -10,7 +10,7 @@ export async function handleMessageEvent(
 
   const isReply =
     "thread_ts" in event &&
-    event.thread_ts === "string" &&
+    typeof event.thread_ts === "string" &&
     event.thread_ts !== event.ts;
 
   if (isVoyage(event as HistoryMessage) && !isReply) {

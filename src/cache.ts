@@ -93,7 +93,7 @@ export class SlackHistoryCache {
     );
   }
 
-  public get lastestTs(): string | null {
+  public get latestTs(): string | null {
     return this._latestTs;
   }
 }

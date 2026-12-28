@@ -90,7 +90,11 @@ export async function handleCoinInfoCommand(
     return;
   }
 
-  await slackHistoryCache.addHistoryEntries(hist);
+  if (hist.voyageDropTs !== null) {
+    slackHistoryCache.clearBefore(hist.voyageDropTs);
+  }
+
+  await slackHistoryCache.addHistoryEntries(hist.entries);
 
   const drops = await calculateDrops(slackHistoryCache);
 

@@ -51,12 +51,17 @@ export interface HistoryEntry {
 
 export type HistoryEntries = HistoryEntry[];
 
+export interface HistoryResult {
+  entries: HistoryEntries;
+  voyageDropTs: number | null;
+}
+
 export async function getHist(
   channelId: string,
   latestTs: string | null,
   client: webApi.WebClient,
-) {
-  let entireHistory: HistoryEntries = [];
+): Promise<HistoryResult> {
+  const entireHistory: HistoryEntries = [];
   let cursor: string | undefined;
 
   while (true) {
@@ -71,7 +76,10 @@ export async function getHist(
 
     for (const message of hist.messages) {
       if (isVoyage(message)) {
-        return entireHistory;
+        return {
+          entries: entireHistory,
+          voyageDropTs: Number(message.ts),
+        };
       } else {
         entireHistory.push({
           message,
@@ -84,5 +92,8 @@ export async function getHist(
     if (!cursor) break;
   }
 
-  return null;
+  return {
+    entries: entireHistory,
+    voyageDropTs: null,
+  };
 }
