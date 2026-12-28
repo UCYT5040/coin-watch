@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { HistoryEntry } from "./hist.js";
+import type { HistoryEntry, HistoryMessage } from "./hist.js";
 import { isEligible, normalizeText } from "./drops.js";
 
 export interface CachedEntry {
@@ -65,6 +65,26 @@ export class SlackHistoryCache {
 
   public async addHistoryEntries(entries: HistoryEntry[]) {
     await Promise.all(entries.map((entry) => this.addHistoryEntry(entry)));
+  }
+
+  public addSingleEntry(message: HistoryMessage, isReply: boolean) {
+    if (!isEligible(message)) return;
+
+    const cachedEntry: CachedEntry = {
+      tsSeconds: Number(message.ts),
+      normalizedContentHash: hash(normalizeText(message.text ?? "")),
+      user: message.user!,
+      isReply,
+    };
+    if (!isReply) {
+      if (
+        this._latestTs === null ||
+        Number(message.ts) > Number(this._latestTs)
+      ) {
+        this._latestTs = message.ts!;
+      }
+    }
+    this.cache.set(message.ts!, cachedEntry);
   }
 
   public getEntries(): CachedEntry[] {

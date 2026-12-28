@@ -7,7 +7,7 @@ export type ThreadMessage = NonNullable<
   webApi.ConversationsRepliesResponse["messages"]
 >[number];
 
-function isVoyage(message: HistoryMessage) {
+export function isVoyage(message: HistoryMessage) {
   return message.bot_profile && message.bot_profile.name == "Voyage";
 }
 
