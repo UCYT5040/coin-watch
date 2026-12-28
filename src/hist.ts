@@ -51,7 +51,11 @@ export interface HistoryEntry {
 
 export type HistoryEntries = HistoryEntry[];
 
-export async function getHist(channelId: string, client: webApi.WebClient) {
+export async function getHist(
+  channelId: string,
+  latestTs: string | null,
+  client: webApi.WebClient,
+) {
   let entireHistory: HistoryEntries = [];
   let cursor: string | undefined;
 
@@ -60,6 +64,7 @@ export async function getHist(channelId: string, client: webApi.WebClient) {
       channel: channelId,
       limit: 200,
       cursor,
+      oldest: latestTs || undefined,
     });
 
     if (!hist.messages) break;

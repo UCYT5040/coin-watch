@@ -5,6 +5,7 @@ import type {
 } from "@slack/bolt";
 import { getHist } from "../hist.js";
 import { calculateDrops, type DropCalculation } from "../drops.js";
+import { slackHistoryCache } from "../cache.js";
 
 export const COIN_INFO_COMMAND = "/coin-info";
 
@@ -55,7 +56,7 @@ export async function handleCoinInfoCommand(
   let hist;
 
   try {
-    hist = await getHist(channelId, client);
+    hist = await getHist(channelId, slackHistoryCache.latestTs, client);
   } catch (e) {
     if (isNotInChannelError(e)) {
       respond({
@@ -89,7 +90,9 @@ export async function handleCoinInfoCommand(
     return;
   }
 
-  const drops = await calculateDrops(hist);
+  await slackHistoryCache.addHistoryEntries(hist);
+
+  const drops = await calculateDrops(slackHistoryCache);
 
   const minMessage =
     drops.minRemaining === 0

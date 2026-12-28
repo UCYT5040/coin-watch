@@ -1,3 +1,4 @@
+import type { SlackHistoryCache } from "./cache.js";
 import type { HistoryEntries, HistoryMessage, ThreadMessage } from "./hist.js";
 
 const ELIGIBLE_SUBTYPES = new Set([
@@ -6,7 +7,7 @@ const ELIGIBLE_SUBTYPES = new Set([
   "file_share",
 ]);
 
-function isEligible(message: HistoryMessage | ThreadMessage) {
+export function isEligible(message: HistoryMessage | ThreadMessage) {
   // TODO: Check room condition
   // TODO: Check event type
   if ("room" in message && Boolean(message.room)) return false;
@@ -23,6 +24,10 @@ function isEligible(message: HistoryMessage | ThreadMessage) {
   if (!message["user"] || message["bot_id"]) return false;
 
   return true;
+}
+
+export function normalizeText(text: string): string {
+  return text.trim().replace(NORMALIZATION_REMOVAL_PATTERN, " ").toLowerCase();
 }
 
 const REPEAT_WINDOW_SECONDS = 5 * 60;
@@ -43,49 +48,14 @@ export interface DropCalculation {
 const MESSAGE_COUNTS = [1, 5, 10, 50];
 
 export async function calculateDrops(
-  historyEntries: HistoryEntries,
+  cache: SlackHistoryCache,
 ): Promise<DropCalculation> {
-  // This does not check for repeat or rate limited messages yet, and is not sorted yet.
-  const combinedEligibleMessages: {
-    tsSeconds: number;
-    user: string;
-    text: string;
-  }[] = [];
-
-  for (const entry of historyEntries) {
-    if (isEligible(entry.message)) {
-      combinedEligibleMessages.push({
-        tsSeconds: Number(entry.message.ts),
-        user: entry.message.user!,
-        text: entry.message.text ?? "",
-      });
-    }
-
-    for (const reply of (await entry.replies) || []) {
-      if (isEligible(reply)) {
-        combinedEligibleMessages.push({
-          tsSeconds: Number(reply.ts),
-          user: reply.user!,
-          text: reply.text ?? "",
-        });
-      }
-    }
-  }
-
-  const sortedEligibleMessages = combinedEligibleMessages.sort(
-    (a, b) => a.tsSeconds - b.tsSeconds,
-  );
-
   const lastFirstSeen: Map<string, number> = new Map();
   const perMinuteCounts: Map<string, number> = new Map();
   let count = 0;
 
-  for (const eligibleMessage of sortedEligibleMessages) {
-    const normalized = eligibleMessage.text
-      .trim()
-      .replace(NORMALIZATION_REMOVAL_PATTERN, " ")
-      .toLowerCase();
-    const repeatKey = `${eligibleMessage.user}:${normalized}`;
+  for (const eligibleMessage of cache.getEntries()) {
+    const repeatKey = `${eligibleMessage.user}:${eligibleMessage.normalizedContentHash}`;
     const firstSeen = lastFirstSeen.get(repeatKey);
 
     if (
