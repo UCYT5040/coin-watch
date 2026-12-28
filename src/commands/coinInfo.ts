@@ -6,6 +6,7 @@ import type {
 import { getHist } from "../hist.js";
 import { calculateDrops, type DropCalculation } from "../drops.js";
 import { slackHistoryCache } from "../cache.js";
+import { createDropsMessage } from "../dropsMessage.js";
 
 export const COIN_INFO_COMMAND = "/coin-info";
 
@@ -90,65 +91,11 @@ export async function handleCoinInfoCommand(
   await slackHistoryCache.addHistoryEntries(hist.entries);
   slackHistoryCache.markBackfilled();
 
-  const drops = await calculateDrops(slackHistoryCache);
-
-  const minMessage =
-    drops.minRemaining === 0
-      ? "A coin could drop any moment now."
-      : `At least *${drops.minRemaining}* more eligible messages must be sent before a coin can drop.`;
-
-  const maxMessage = `A drop is guaranteed after *${drops.maxRemaining}* more eligible messages are sent.`;
-
-  const probabilitiesText =
-    Object.keys(drops.probabilities).length === 0
-      ? "Run `/coin-info` again once you get closer, and I'll give you detailed probabilities."
-      : "Probability of a drop if more eligible messages are sent:\n" +
-        Object.entries(drops.probabilities)
-          .map(([messages, probability]) => {
-            const percentage = (probability * 100).toFixed(2);
-            return `- *${messages} messages*: *${percentage}%* chance`;
-          })
-          .join("\n");
-
-  const answer = ((drops: DropCalculation) => {
-    if (drops.minRemaining === 0) {
-      const p = drops.probabilities[1] ?? 0;
-      if (p > 0.5) {
-        return `:yesyes: A coin will drop very soon!`;
-      } else if (p > 0.2) {
-        return `:thinking_face: A coin might drop soon.`;
-      }
-      return `:shrug-1: It could.`;
-    } else {
-      return `:no-no: No coin dropping soon :sob:`;
-    }
-  })(drops);
+  const { blocks } = await createDropsMessage(slackHistoryCache, channelId);
 
   await respond({
     response_type: "in_channel",
-    blocks: [
-      {
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text: `:coin: *Will a coin drop soon?* ${answer}
-
-I counted *${drops.count}* eligible message in <#${channelId}>. ${minMessage} ${maxMessage}
-
-${probabilitiesText}`,
-        },
-      },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "plain_text",
-            text: "Eligible message are not repeats, sent by bots, or sent more than 5 times per minute by the same user. Sometimes I miscount messages if they were sent in an older thread.",
-            emoji: true,
-          },
-        ],
-      },
-    ],
+    blocks,
   });
 }
 
